@@ -1,9 +1,16 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 networks:
   mktxp: {}
 
 volumes:
   prometheus_storage: {}
   grafana_storage: {}
+  loki_storage: {}
 
 services:
   mktxp:
@@ -13,7 +20,8 @@ services:
       - './mktxp/:/etc/mktxp/'
     networks:
       mktxp: null
-    restart: unless-stopped  
+    restart: unless-stopped
+    logging: *default-logging
 
   grafana:
     container_name: grafana
@@ -32,8 +40,9 @@ services:
       published: 3000
       target: 3000
     restart: unless-stopped
+    logging: *default-logging
     volumes:
-    -  grafana_storage:/var/lib/grafana
+    - grafana_storage:/var/lib/grafana
     - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
 
@@ -48,14 +57,17 @@ services:
       published: 3100
       target: 3100
     restart: unless-stopped
+    logging: *default-logging
     volumes:
-    - ./loki/loki-config.yml:/etc/loki/loki-config.yml
+    - ./loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+    - loki_storage:/loki
 
   prometheus:
     command:
     - --config.file=/etc/prometheus/prometheus.yml
     - --storage.tsdb.path=/prometheus
     - --storage.tsdb.retention.time=1y
+    - --storage.tsdb.retention.size=25GB
     - --web.enable-admin-api
     - --web.enable-lifecycle
     container_name: prometheus
@@ -66,6 +78,7 @@ services:
     - published: 9090
       target: 9090
     restart: unless-stopped
+    logging: *default-logging
     volumes:
     - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     - prometheus_storage:/prometheus
@@ -84,11 +97,12 @@ services:
       published: 9080
       target: 9080
     restart: unless-stopped
+    logging: *default-logging
     volumes:
     - ./promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
 
   syslog-ng:
-    command: -edv
+    command: -e
     container_name: syslog-ng
     depends_on:
     - promtail
@@ -103,6 +117,6 @@ services:
       published: 601
       target: 601
     restart: unless-stopped
+    logging: *default-logging
     volumes:
     - ./syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf:ro
-

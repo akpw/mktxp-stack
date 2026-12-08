@@ -83,6 +83,9 @@ docker compose -f ./docker-compose-mktxp-stack.yml up -d
 ```
 As soon as the containers are up & running, just point your Web browser to included [Grafana dashboards](http://localhost:3000/dashboards) and open the one called "Mikrotik Loki Logs".
 
+> [!NOTE]
+> **Upgrading Loki storage:** Older versions of `mktxp-stack` stored Loki data ephemerally inside the container at `/tmp/loki`. Loki now uses a persistent named volume (`loki_storage:/loki`) with 1-year retention (`8760h`). Recreating `loki` on first upgrade starts with an empty volume unless you copy existing data **before** recreating the stack (`docker cp loki:/tmp/loki/. ./loki-backup`, recreate the stack, copy into the `loki_storage` volume mountpoint, and `chown -R 10001:10001`).
+
 ## Alternative docker compose configurations
 The project offers multiple docker compose files, for loading relevant parts of the stack as well as multiple log management options.
 

@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 networks:
   mktxp: {}
 
@@ -14,6 +20,7 @@ services:
     networks:
       mktxp: null
     restart: unless-stopped
+    logging: *default-logging
 
   grafana:
     container_name: grafana
@@ -32,8 +39,9 @@ services:
       published: 3000
       target: 3000
     restart: unless-stopped
+    logging: *default-logging
     volumes:
-    -  grafana_storage:/var/lib/grafana
+    - grafana_storage:/var/lib/grafana
     - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
 
@@ -42,6 +50,7 @@ services:
     - --config.file=/etc/prometheus/prometheus.yml
     - --storage.tsdb.path=/prometheus
     - --storage.tsdb.retention.time=1y
+    - --storage.tsdb.retention.size=25GB
     - --web.enable-admin-api
     - --web.enable-lifecycle
     container_name: prometheus
@@ -52,6 +61,7 @@ services:
     - published: 9090
       target: 9090
     restart: unless-stopped
+    logging: *default-logging
     volumes:
     - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     - prometheus_storage:/prometheus
